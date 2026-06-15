@@ -1,0 +1,30 @@
+# 依赖目录
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 敏感配置
+.env
+*.db
+data/*.db
+
+# IDE
+.vscode/
+.idea/
+
+# 系统文件
+Thumbs.db
+.DS_Store
+
+# 构建产物
+dist/
+build/
+
+# 日志
+*.log
+
+# 临时文件
+*.tmp
+*.temp
