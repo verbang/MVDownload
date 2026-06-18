@@ -1,0 +1,22 @@
+[
+  {
+    "name": "_GRECAPTCHA",
+    "value": "09AKhCRwj2okptxSZLQkqMlOTI9NV2rHKsn2N8khg8aunKt2AbY8PCLGOqdFasQwhuHc5nK76TwvqFjF2G_1hYd5o",
+    "domain": "www.google.com",
+    "path": "/recaptcha",
+    "expires": 1797154540.157526,
+    "httpOnly": true,
+    "secure": true,
+    "sameSite": "None"
+  },
+  {
+    "name": "cf_clearance",
+    "value": "f5ff07351401b110a29dee4558966243daa81643-1781602562-QSJASBJT",
+    "domain": "btdig.com",
+    "path": "/",
+    "expires": 1781688962.423889,
+    "httpOnly": true,
+    "secure": false,
+    "sameSite": "Lax"
+  }
+]

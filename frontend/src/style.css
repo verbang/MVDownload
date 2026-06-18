@@ -1,0 +1,142 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    color: #2c2b28;
+    text-rendering: geometricPrecision;
+  }
+
+  button,
+  input,
+  textarea {
+    font: inherit;
+  }
+
+  button {
+    letter-spacing: 0;
+  }
+}
+
+* {
+  font-family: 'Microsoft YaHei', '微软雅黑', system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  background: #e8e6e1;
+}
+
+/* 自定义滚动条 */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c0bfbb;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a0a09c;
+}
+
+/* 页面切换过渡动画 */
+.page-fade-enter-active,
+.page-fade-leave-active {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.page-fade-enter-from {
+  opacity: 0;
+  transform: translateY(4px);
+}
+.page-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+@layer components {
+  .page-wrap {
+    @apply max-w-4xl mx-auto px-5 sm:px-8 py-6 sm:py-8;
+  }
+
+  .page-title {
+    @apply text-xl font-bold text-txt-primary mb-5 tracking-normal;
+  }
+
+  .soft-card {
+    @apply bg-surface-card rounded-2xl border border-line shadow-[0_1px_0_rgba(44,43,40,0.03)];
+  }
+
+  .soft-card-compact {
+    @apply bg-surface-card rounded-xl border border-line shadow-[0_1px_0_rgba(44,43,40,0.03)] transition-all;
+  }
+
+  .soft-card-hover {
+    @apply hover:border-txt-muted hover:bg-surface-cardHover hover:shadow-[0_8px_24px_rgba(44,43,40,0.06)];
+  }
+
+  .soft-input {
+    @apply w-full px-4 py-2.5 text-sm text-txt-primary placeholder-txt-faint border border-line rounded-xl bg-surface-page outline-none transition-colors focus:border-txt-muted;
+  }
+
+  .soft-button-primary {
+    @apply btn-press inline-flex items-center justify-center bg-btn-dark hover:bg-btn-hover text-txt-inverse font-medium rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .soft-button-secondary {
+    @apply btn-press inline-flex items-center justify-center border border-line bg-transparent text-txt-muted rounded-xl transition-colors hover:bg-surface-card hover:text-txt-secondary;
+  }
+
+  .soft-button-subtle {
+    @apply btn-press inline-flex items-center justify-center bg-surface-page text-txt-secondary rounded-lg transition-colors hover:bg-line-light;
+  }
+
+  .soft-alert {
+    @apply rounded-xl border px-4 py-3 text-sm;
+  }
+
+  .meta-text {
+    @apply text-[11px] text-txt-muted;
+  }
+
+  .btn-press:active {
+    transform: scale(0.97);
+  }
+
+  .spinner {
+    width: 20px;
+    height: 20px;
+    border: 2px solid #d5d3cf;
+    border-top-color: #2a2926;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+  }
+
+  .progress-bar {
+    transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .tag-quality { background: #e3eaef; color: #3a5a7a; }
+  .tag-source { background: #ede3f0; color: #6a4a80; }
+  .tag-codec { background: #f0ebe0; color: #7a6a30; }
+  .tag-hdr { background: #f0e3e5; color: #8a4050; }
+  .tag-subtitle { background: #e0eded; color: #3a6a60; }
+  .tag-audio { background: #e5e3f0; color: #5a4a80; }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

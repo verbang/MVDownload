@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Demo 2: Clean Minimal — MVDownload</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans SC"', 'system-ui', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'monospace'],
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Noto Sans SC', system-ui, sans-serif; margin: 0; }
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #a1a1aa; }
+    .nav-item { position: relative; }
+    .nav-item.active::before {
+      content: '';
+      position: absolute;
+      left: -12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 3px;
+      height: 20px;
+      background: #18181b;
+      border-radius: 0 2px 2px 0;
+    }
+  </style>
+</head>
+<body class="bg-zinc-50 text-zinc-800 h-screen flex overflow-hidden">
+
+  <!-- 左侧窄导航栏 -->
+  <aside class="w-56 bg-white border-r border-zinc-200/80 flex flex-col shrink-0">
+    <!-- Logo -->
+    <div class="px-5 py-6">
+      <h1 class="text-base font-semibold text-zinc-900 tracking-tight">MVDownload</h1>
+      <p class="text-[11px] text-zinc-400 mt-0.5">电影磁力链接下载工具</p>
+    </div>
+
+    <!-- 导航菜单 -->
+    <nav class="flex-1 px-3 space-y-0.5">
+      <a href="#" class="nav-item active flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium text-zinc-900 bg-zinc-100/80 transition-all">
+        <svg class="w-[18px] h-[18px] text-zinc-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        搜索资源
+      </a>
+      <a href="#" class="nav-item flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] text-zinc-500 hover:text-zinc-800 hover:bg-zinc-50 transition-all">
+        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+        下载任务
+        <span class="ml-auto text-[10px] bg-zinc-100 text-zinc-500 px-1.5 py-0.5 rounded font-mono">3</span>
+      </a>
+      <a href="#" class="nav-item flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] text-zinc-500 hover:text-zinc-800 hover:bg-zinc-50 transition-all">
+        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        历史记录
+      </a>
+      <a href="#" class="nav-item flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] text-zinc-500 hover:text-zinc-800 hover:bg-zinc-50 transition-all">
+        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 010 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 010-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28z"/><circle cx="12" cy="12" r="3"/></svg>
+        设置
+      </a>
+    </nav>
+
+    <!-- 底部 -->
+    <div class="px-5 py-4 border-t border-zinc-100">
+      <div class="flex items-center gap-1.5 text-[11px] text-zinc-400">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+        已连接 · v0.1.0
+      </div>
+    </div>
+  </aside>
+
+  <!-- 主内容区 -->
+  <main class="flex-1 overflow-auto">
+    <div class="max-w-4xl mx-auto px-8 py-8">
+
+      <!-- 页面标题 + 搜索 -->
+      <div class="mb-8">
+        <h2 class="text-xl font-semibold text-zinc-900 mb-5">搜索资源</h2>
+        <div class="flex items-center gap-3">
+          <div class="flex-1 flex items-center bg-white border border-zinc-200 rounded-xl overflow-hidden focus-within:border-zinc-400 transition-colors">
+            <div class="pl-4">
+              <svg class="w-4 h-4 text-zinc-300" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            </div>
+            <input type="text" placeholder="输入电影名称" class="flex-1 px-3 py-3 text-sm text-zinc-800 placeholder-zinc-300 outline-none bg-transparent" value="盗梦空间">
+            <div class="pr-2">
+              <input type="number" placeholder="年份" class="w-16 px-2 py-1.5 text-sm text-zinc-500 placeholder-zinc-300 outline-none bg-zinc-50 rounded-lg text-center font-mono border-0" value="2010">
+            </div>
+          </div>
+          <button class="px-5 py-3 bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-medium rounded-xl transition-colors">
+            搜索
+          </button>
+        </div>
+      </div>
+
+      <!-- 影片信息 -->
+      <div class="bg-white rounded-2xl border border-zinc-200/80 p-5 mb-6">
+        <div class="flex gap-5">
+          <div class="w-24 h-36 bg-zinc-100 rounded-xl flex items-center justify-center text-zinc-300 shrink-0">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-start justify-between">
+              <div>
+                <h3 class="text-base font-semibold text-zinc-900">Inception</h3>
+                <p class="text-sm text-zinc-400 mt-0.5">盗梦空间 · 2010</p>
+              </div>
+              <span class="text-[11px] text-zinc-300 font-mono">a3f8c2...</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5 mt-3">
+              <span class="px-2 py-0.5 bg-zinc-50 text-zinc-400 text-[11px] rounded-md font-mono border border-zinc-100">Inception</span>
+              <span class="px-2 py-0.5 bg-zinc-50 text-zinc-400 text-[11px] rounded-md font-mono border border-zinc-100">盗梦空间</span>
+              <span class="px-2 py-0.5 bg-zinc-50 text-zinc-400 text-[11px] rounded-md font-mono border border-zinc-100">2010</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 主列表 -->
+      <div class="mb-6">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-medium text-zinc-900">
+            主列表
+            <span class="text-zinc-300 font-normal ml-1">12</span>
+          </h3>
+          <div class="flex items-center gap-1 text-[11px]">
+            <button class="px-2 py-1 rounded-md bg-zinc-100 text-zinc-600 font-medium">分数</button>
+            <button class="px-2 py-1 rounded-md text-zinc-400 hover:text-zinc-600">大小</button>
+            <button class="px-2 py-1 rounded-md text-zinc-400 hover:text-zinc-600">做种</button>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <!-- 资源卡片 1 -->
+          <div class="bg-white rounded-xl border border-zinc-100 px-5 py-4 hover:border-zinc-200 transition-all group">
+            <div class="flex items-center gap-4">
+              <div class="flex-1 min-w-0">
+                <h4 class="text-[13px] font-medium text-zinc-700 group-hover:text-zinc-900 transition-colors truncate">Inception.2010.2160p.UHD.BluRay.Remux.DV.HDR.HEVC.TrueHD.Atmos.7.1-FGT</h4>
+                <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                  <span class="px-1.5 py-0.5 text-[10px] rounded font-medium bg-sky-50 text-sky-600">2160p</span>
+                  <span class="px-1.5 py-0.5 text-[10px] rounded font-medium bg-violet-50 text-violet-600">Remux</span>
+                  <span class="px-1.5 py-0.5 text-[10px] rounded font-medium bg-rose-50 text-rose-600">HDR</span>
+                  <span class="px-1.5 py-0.5 text-[10px] rounded font-medium bg-amber-50 text-amber-600">HEVC</span>
+                  <span class="px-1.5 py-0.5 text-[10px] rounded font-medium bg-teal-50 text-teal-600">TrueHD Atmos</span>
+                  <span class="text-zinc-200 text-[10px] mx-0.5">·</span>
+                  <span class="text-zinc-400 text-[11px] font-mono">78.4 GB</span>
+                  <span class="text-zinc-200 text-[10px] mx-0.5">·</span>
+                  <span class="text-emerald-500 text-[11px] flex items-center gap-0.5">
+                    <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"/></svg>
+                    156
+                  </span>
+                </div>
+              </div>
+              <div class="flex items-center gap-4 shrink-0">
+                <div class="text-right">
+                  <span class="text-xl font-semibold text-zinc-900 font-mono">87.3</span>
+                </div>
+                <button class="px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium rounded-lg transition-colors">
+                  下载
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 资源卡片 2 -->
+          <div class="bg-white rounded-xl border border-zinc-100 px-5 py-4 hover:border-zinc-200 transition-all group">
+            <div class="flex items-center gap-4">
+              <div class="flex-1 min-w-0">
+                <h4 class="text-[13px] font-medium text-zinc-700 group-hover:text-zinc-900 transition-colors truncate">Inception.2010.1080p.BluRay.x264-SPARKS</h4>
+                <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                  <span class="px-1.5 py-0.5 text-[10px] rounded font-medium bg-sky-50 text-sky-600">1080p</span>
+                  <span class="px-1.5 py-0.5 text-[10px] rounded font-medium bg-violet-50 text-violet-600">BluRay</span>
+                  <span class="px-1.5 py-0.5 text-[10px] rounded font-medium bg-amber-50 text-amber-600">x264</span>
+                  <span class="text-zinc-200 text-[10px] mx-0.5">·</span>
+                  <span class="text-zinc-400 text-[11px] font-mono">12.8 GB</span>
+                  <span class="text-zinc-200 text-[10px] mx-0.5">·</span>
+                  <span class="text-emerald-500 text-[11px] flex items-center gap-0.5">
+                    <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"/></svg>
+                    89
+                  </span>
+                </div>
+              </div>
+              <div class="flex items-center gap-4 shrink-0">
+                <div class="text-right">
+                  <span class="text-xl font-semibold text-zinc-900 font-mono">82.1</span>
+                </div>
+                <button class="px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium rounded-lg transition-colors">
+                  下载
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 资源卡片 3 -->
+          <div class="bg-white rounded-xl border border-zinc-100 px-5 py-4 hover:border-zinc-200 transition-all group">
+            <div class="flex items-center gap-4">
+              <div class="flex-1 min-w-0">
+                <h4 class="text-[13px] font-medium text-zinc-700 group-hover:text-zinc-900 transition-colors truncate">盗梦空间.Inception.2010.BluRay.1080p.x264.DTS-HD.MA.5.1-FGT</h4>
+                <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                  <span class="px-1.5 py-0.5 text-[10px] rounded font-medium bg-sky-50 text-sky-600">1080p</span>
+                  <span class="px-1.5 py-0.5 text-[10px] rounded font-medium bg-violet-50 text-violet-600">BluRay</span>
+                  <span class="px-1.5 py-0.5 text-[10px] rounded font-medium bg-amber-50 text-amber-600">x264</span>
+                  <span class="px-1.5 py-0.5 text-[10px] rounded font-medium bg-teal-50 text-teal-600">中字</span>
+                  <span class="text-zinc-200 text-[10px] mx-0.5">·</span>
+                  <span class="text-zinc-400 text-[11px] font-mono">18.2 GB</span>
+                  <span class="text-zinc-200 text-[10px] mx-0.5">·</span>
+                  <span class="text-emerald-500 text-[11px] flex items-center gap-0.5">
+                    <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"/></svg>
+                    45
+                  </span>
+                </div>
+              </div>
+              <div class="flex items-center gap-4 shrink-0">
+                <div class="text-right">
+                  <span class="text-xl font-semibold text-emerald-600 font-mono">79.5</span>
+                </div>
+                <button class="px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium rounded-lg transition-colors">
+                  下载
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 可能相关 -->
+      <div>
+        <button class="flex items-center gap-1.5 text-sm text-zinc-400 hover:text-zinc-600 transition-colors">
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+          可能相关
+          <span class="text-[11px] text-zinc-300 font-mono">5</span>
+        </button>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

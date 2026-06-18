@@ -1,0 +1,40 @@
+# MVDownload Docker Compose 配置
+# 使用: docker compose up -d
+
+services:
+  # 后端服务 — FastAPI
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: mvdownload-backend
+    ports:
+      - "8000:8000"
+    volumes:
+      # SQLite 数据持久化
+      - ./data:/app/data
+    environment:
+      # 数据库路径指向挂载目录
+      - DATABASE_PATH=/app/data
+    networks:
+      - mvdownload
+    restart: unless-stopped
+
+  # 前端服务 — Nginx + Vue 3
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: mvdownload-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - mvdownload
+    restart: unless-stopped
+
+# 自定义网络
+networks:
+  mvdownload:
+    driver: bridge

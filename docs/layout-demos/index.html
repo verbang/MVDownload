@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MVDownload 布局方案选择</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Noto Sans SC', sans-serif; margin: 0; }
+    .card-hover { transition: all 0.3s ease; }
+    .card-hover:hover { transform: translateY(-4px); box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <div class="max-w-5xl mx-auto px-8 py-16">
+    <div class="text-center mb-12">
+      <h1 class="text-3xl font-bold text-gray-900 mb-3">MVDownload 前端布局方案</h1>
+      <p class="text-gray-500">选择一个你喜欢的布局风格，点击预览查看完整效果</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+      <!-- Demo 1 -->
+      <a href="demo1-cinema-dark.html" class="block bg-white rounded-2xl border border-gray-200 overflow-hidden card-hover no-underline">
+        <div class="h-48 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 p-6 flex flex-col justify-between">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-gray-900 font-bold text-xs">M</div>
+            <span class="text-white text-sm font-semibold">MVDownload</span>
+          </div>
+          <div class="space-y-2">
+            <div class="h-2 bg-amber-400/20 rounded-full w-3/4"></div>
+            <div class="h-2 bg-amber-400/10 rounded-full w-1/2"></div>
+            <div class="flex gap-1 mt-2">
+              <span class="px-1.5 py-0.5 bg-sky-500/10 text-sky-400 text-[8px] rounded">2160p</span>
+              <span class="px-1.5 py-0.5 bg-violet-500/10 text-violet-400 text-[8px] rounded">Remux</span>
+              <span class="px-1.5 py-0.5 bg-rose-500/10 text-rose-400 text-[8px] rounded">HDR</span>
+            </div>
+          </div>
+        </div>
+        <div class="p-5">
+          <h3 class="text-lg font-semibold text-gray-900 mb-1">方案一：Cinema Dark</h3>
+          <p class="text-sm text-gray-500 leading-relaxed">电影感深色主题。暖金色强调色，细腻噪点纹理，侧边栏 + 顶部搜索栏布局。适合长时间使用，对眼睛友好。</p>
+          <div class="flex flex-wrap gap-2 mt-3">
+            <span class="px-2 py-0.5 bg-gray-100 text-gray-600 text-xs rounded-full">深色主题</span>
+            <span class="px-2 py-0.5 bg-gray-100 text-gray-600 text-xs rounded-full">侧边导航</span>
+            <span class="px-2 py-0.5 bg-gray-100 text-gray-600 text-xs rounded-full">电影质感</span>
+          </div>
+        </div>
+      </a>
+
+      <!-- Demo 2 -->
+      <a href="demo2-clean-minimal.html" class="block bg-white rounded-2xl border border-gray-200 overflow-hidden card-hover no-underline">
+        <div class="h-48 bg-zinc-50 p-6 flex flex-col justify-between border-b border-zinc-100">
+          <div>
+            <span class="text-zinc-900 text-sm font-semibold">MVDownload</span>
+            <p class="text-[10px] text-zinc-400 mt-0.5">电影磁力链接下载工具</p>
+          </div>
+          <div class="space-y-2">
+            <div class="h-2 bg-zinc-200 rounded-full w-3/4"></div>
+            <div class="h-2 bg-zinc-100 rounded-full w-1/2"></div>
+            <div class="flex gap-1 mt-2">
+              <span class="px-1.5 py-0.5 bg-sky-50 text-sky-600 text-[8px] rounded font-medium">2160p</span>
+              <span class="px-1.5 py-0.5 bg-violet-50 text-violet-600 text-[8px] rounded font-medium">Remux</span>
+              <span class="px-1.5 py-0.5 bg-rose-50 text-rose-600 text-[8px] rounded font-medium">HDR</span>
+            </div>
+          </div>
+        </div>
+        <div class="p-5">
+          <h3 class="text-lg font-semibold text-gray-900 mb-1">方案二：Clean Minimal</h3>
+          <p class="text-sm text-gray-500 leading-relaxed">极简浅色主题。大量留白，纯净排版，窄侧边栏。最大内容区域，信息密度适中，视觉干扰最少。</p>
+          <div class="flex flex-wrap gap-2 mt-3">
+            <span class="px-2 py-0.5 bg-gray-100 text-gray-600 text-xs rounded-full">浅色主题</span>
+            <span class="px-2 py-0.5 bg-gray-100 text-gray-600 text-xs rounded-full">极简风格</span>
+            <span class="px-2 py-0.5 bg-gray-100 text-gray-600 text-xs rounded-full">高可读性</span>
+          </div>
+        </div>
+      </a>
+
+      <!-- Demo 3 -->
+      <a href="demo3-command-center.html" class="block bg-white rounded-2xl border border-gray-200 overflow-hidden card-hover no-underline">
+        <div class="h-48 bg-[#0c1222] p-6 flex flex-col justify-between">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-md bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-[10px]">M</div>
+            <span class="text-white text-xs font-semibold">MVDownload</span>
+            <div class="ml-auto flex gap-1">
+              <span class="px-2 py-0.5 bg-[#1e2a4a] text-gray-400 text-[8px] rounded">搜索</span>
+              <span class="px-2 py-0.5 text-gray-500 text-[8px] rounded">下载</span>
+            </div>
+          </div>
+          <div class="flex gap-3">
+            <div class="w-16 h-20 bg-[#151d35] rounded-lg border border-[#1e2a4a]/50"></div>
+            <div class="flex-1 space-y-1.5">
+              <div class="h-2 bg-[#1e2a4a] rounded-full w-full"></div>
+              <div class="h-2 bg-[#1e2a4a]/50 rounded-full w-2/3"></div>
+              <div class="flex gap-1 mt-1">
+                <span class="px-1 py-0.5 bg-sky-500/10 text-sky-400 text-[7px] rounded">2160p</span>
+                <span class="px-1 py-0.5 bg-violet-500/10 text-violet-400 text-[7px] rounded">Remux</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="p-5">
+          <h3 class="text-lg font-semibold text-gray-900 mb-1">方案三：Command Center</h3>
+          <p class="text-sm text-gray-500 leading-relaxed">控制台双栏布局。顶部导航 + 左侧信息面板 + 右侧资源列表。信息密度最高，适合专业用户快速操作。</p>
+          <div class="flex flex-wrap gap-2 mt-3">
+            <span class="px-2 py-0.5 bg-gray-100 text-gray-600 text-xs rounded-full">深色主题</span>
+            <span class="px-2 py-0.5 bg-gray-100 text-gray-600 text-xs rounded-full">双栏布局</span>
+            <span class="px-2 py-0.5 bg-gray-100 text-gray-600 text-xs rounded-full">高信息密度</span>
+          </div>
+        </div>
+      </a>
+    </div>
+
+    <div class="mt-12 text-center text-sm text-gray-400">
+      <p>点击任意卡片在新窗口中预览完整效果</p>
+    </div>
+  </div>
+</body>
+</html>

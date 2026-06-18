@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>方案 A：陶土暖调 — Terracotta Warm</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700&family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Noto Serif SC"', 'serif'],
+            sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            terra: {
+              50: '#fdf8f4', 100: '#f9ede2', 200: '#f0d4b8',
+              300: '#e4b48a', 400: '#d48c5a', 500: '#c4703c',
+              600: '#b05a2e', 700: '#924428', 800: '#763826', 900: '#602f22',
+            },
+            cream: { DEFAULT: '#faf7f2', dark: '#f0ebe3' },
+            ink: { DEFAULT: '#2c2420', light: '#5a4e47', muted: '#8a7e77' },
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'DM Sans', sans-serif; margin: 0; background: #faf7f2; }
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #d4c4b0; border-radius: 3px; }
+    .nav-item { position: relative; }
+    .nav-item.active::before {
+      content: ''; position: absolute; left: -12px; top: 50%;
+      transform: translateY(-50%); width: 3px; height: 20px;
+      background: #c4703c; border-radius: 0 2px 2px 0;
+    }
+    .btn-press:active { transform: scale(0.97); }
+    .page { display: none; animation: fadeUp 0.25s ease; }
+    .page.active { display: block; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .toast {
+      position: fixed; bottom: 24px; right: 24px; z-index: 100;
+      background: #2c2420; color: #faf7f2; padding: 12px 20px;
+      border-radius: 10px; font-size: 13px;
+      box-shadow: 0 8px 32px rgba(44,36,32,0.2);
+      transform: translateY(100px); opacity: 0;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .spinner {
+      width: 20px; height: 20px; border: 2px solid #e4b48a;
+      border-top-color: #602f22; border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .progress-bar { transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1); }
+    .tag-quality { background: #fdf0e4; color: #b05a2e; }
+    .tag-source { background: #f0e4f4; color: #8a4a8a; }
+    .tag-codec { background: #fef3e2; color: #b8860b; }
+    .tag-hdr { background: #fce4e8; color: #c4505a; }
+    .tag-subtitle { background: #e0f0ec; color: #3a7a6a; }
+    .tag-audio { background: #e8e4f8; color: #6a5a9a; }
+  </style>
+</head>
+<body class="text-ink h-screen flex overflow-hidden">
+  <div id="toast" class="toast"></div>
+
+  <!-- 侧边栏 -->
+  <aside class="w-56 bg-white/70 backdrop-blur-sm border-r border-terra-200/50 flex flex-col shrink-0">
+    <div class="px-5 py-6">
+      <h1 class="text-lg font-display font-semibold text-ink tracking-tight">MVDownload</h1>
+      <p class="text-[11px] text-ink-muted mt-0.5">电影磁力链接下载工具</p>
+    </div>
+    <nav class="flex-1 px-3 space-y-0.5">
+      <a href="#" onclick="switchPage('search',this)" class="nav-item active flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium text-ink bg-terra-100/60 transition-all cursor-pointer">
+        <svg class="w-[18px] h-[18px] text-terra-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        搜索资源
+      </a>
+      <a href="#" onclick="switchPage('downloads',this)" class="nav-item flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] text-ink-muted hover:text-ink hover:bg-terra-50 transition-all cursor-pointer">
+        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+        下载任务
+        <span class="ml-auto text-[10px] bg-terra-100 text-terra-600 px-1.5 py-0.5 rounded font-mono">3</span>
+      </a>
+      <a href="#" onclick="switchPage('history',this)" class="nav-item flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] text-ink-muted hover:text-ink hover:bg-terra-50 transition-all cursor-pointer">
+        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        历史记录
+      </a>
+      <a href="#" onclick="switchPage('settings',this)" class="nav-item flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] text-ink-muted hover:text-ink hover:bg-terra-50 transition-all cursor-pointer">
+        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 010 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 010-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28z"/><circle cx="12" cy="12" r="3"/></svg>
+        设置
+      </a>
+    </nav>
+    <div class="px-5 py-4 border-t border-terra-100">
+      <div class="flex items-center gap-1.5 text-[11px] text-ink-muted">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+        已连接 · v0.1.0
+      </div>
+    </div>
+  </aside>
+
+  <main class="flex-1 overflow-auto">
+    <!-- 搜索页 -->
+    <div id="page-search" class="page active">
+      <div class="max-w-4xl mx-auto px-8 py-8">
+        <div class="mb-8">
+          <h2 class="text-xl font-display font-semibold text-ink mb-5">搜索资源</h2>
+          <div class="flex items-center gap-3">
+            <div class="flex-1 flex items-center bg-white border border-terra-200/60 rounded-xl overflow-hidden focus-within:border-terra-400 transition-colors shadow-sm shadow-terra-100/30">
+              <div class="pl-4"><svg class="w-4 h-4 text-terra-300" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></div>
+              <input id="search-title" type="text" placeholder="输入电影名称" class="flex-1 px-3 py-3 text-sm text-ink placeholder-terra-300 outline-none bg-transparent">
+              <div class="pr-2"><input id="search-year" type="number" placeholder="年份" class="w-16 px-2 py-1.5 text-sm text-ink-muted placeholder-terra-300 outline-none bg-terra-50/50 rounded-lg text-center font-mono border-0"></div>
+            </div>
+            <button onclick="doSearch()" class="btn-press px-5 py-3 bg-terra-600 hover:bg-terra-700 text-white text-sm font-medium rounded-xl transition-colors shadow-sm shadow-terra-200">搜索</button>
+            <button id="btn-reset" onclick="doReset()" class="btn-press px-4 py-3 border border-terra-200 text-ink-muted text-sm rounded-xl hover:bg-terra-50 transition-colors hidden">重置</button>
+          </div>
+        </div>
+        <div id="state-identifying" class="hidden mb-6"><div class="bg-white rounded-2xl border border-terra-200/50 p-8 text-center shadow-sm"><div class="spinner mx-auto mb-3"></div><p class="text-sm text-ink-muted">正在识别影片...</p></div></div>
+        <div id="state-candidates" class="hidden mb-6">
+          <h3 class="text-sm font-medium text-ink mb-3 font-display">选择影片</h3>
+          <div id="searching-banner" class="hidden bg-terra-50 border border-terra-200 text-terra-700 px-4 py-3 rounded-xl mb-4 flex items-center gap-3 text-sm"><div class="spinner" style="border-top-color:#c4703c;width:16px;height:16px"></div>正在搜索资源...</div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3" id="candidates-grid">
+            <div onclick="selectCandidate(this)" class="bg-white rounded-xl border-2 border-terra-200/50 p-4 cursor-pointer transition-all hover:border-terra-300 hover:shadow-md candidate-card">
+              <div class="flex gap-3">
+                <div class="w-16 h-24 bg-terra-100 rounded-lg flex items-center justify-center text-terra-300 shrink-0"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></div>
+                <div class="flex-1 min-w-0"><h4 class="text-sm font-semibold text-ink truncate">Inception</h4><p class="text-xs text-ink-muted mt-0.5">盗梦空间 · 2010</p><span class="inline-block mt-1.5 px-2 py-0.5 text-[10px] font-medium rounded-full bg-emerald-50 text-emerald-700">置信度 95%</span><p class="text-[11px] text-ink-muted mt-1.5">标题+年份完全匹配</p></div>
+              </div>
+            </div>
+            <div onclick="selectCandidate(this)" class="bg-white rounded-xl border-2 border-terra-200/50 p-4 cursor-pointer transition-all hover:border-terra-300 hover:shadow-md candidate-card">
+              <div class="flex gap-3">
+                <div class="w-16 h-24 bg-terra-100 rounded-lg flex items-center justify-center text-terra-300 shrink-0"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></div>
+                <div class="flex-1 min-w-0"><h4 class="text-sm font-semibold text-ink truncate">Inception</h4><p class="text-xs text-ink-muted mt-0.5">2024 重启版 · 2024</p><span class="inline-block mt-1.5 px-2 py-0.5 text-[10px] font-medium rounded-full bg-amber-50 text-amber-700">置信度 42%</span></div>
+              </div>
+            </div>
+            <div onclick="selectCandidate(this)" class="bg-white rounded-xl border-2 border-terra-200/50 p-4 cursor-pointer transition-all hover:border-terra-300 hover:shadow-md candidate-card">
+              <div class="flex gap-3">
+                <div class="w-16 h-24 bg-terra-100 rounded-lg flex items-center justify-center text-terra-300 shrink-0"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></div>
+                <div class="flex-1 min-w-0"><h4 class="text-sm font-semibold text-ink truncate">Inception of Time</h4><p class="text-xs text-ink-muted mt-0.5">时间的开端 · 2018</p><span class="inline-block mt-1.5 px-2 py-0.5 text-[10px] font-medium rounded-full bg-amber-50 text-amber-700">置信度 38%</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="state-results" class="hidden space-y-6">
+          <div class="bg-white rounded-2xl border border-terra-200/50 p-5 shadow-sm">
+            <div class="flex gap-5">
+              <div class="w-24 h-36 bg-terra-100 rounded-xl flex items-center justify-center text-terra-300 shrink-0"><svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></div>
+              <div class="flex-1 min-w-0"><div class="flex items-start justify-between"><div><h3 class="text-base font-display font-semibold text-ink">Inception</h3><p class="text-sm text-ink-muted mt-0.5">盗梦空间 · 2010</p></div><span class="text-[11px] text-terra-300 font-mono">a3f8c2...</span></div>
+                <div class="flex flex-wrap gap-1.5 mt-3"><span class="px-2 py-0.5 bg-terra-50 text-terra-600 text-[11px] rounded-md font-mono border border-terra-100">Inception</span><span class="px-2 py-0.5 bg-terra-50 text-terra-600 text-[11px] rounded-md font-mono border border-terra-100">盗梦空间</span><span class="px-2 py-0.5 bg-terra-50 text-terra-600 text-[11px] rounded-md font-mono border border-terra-100">2010</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between"><h3 class="text-sm font-medium text-ink font-display">主列表 <span class="text-terra-300 font-normal ml-1">12</span></h3>
+            <div class="flex items-center gap-1 text-[11px]"><button class="btn-press px-2 py-1 rounded-md bg-terra-100/60 text-terra-700 font-medium">分数</button><button class="btn-press px-2 py-1 rounded-md text-ink-muted hover:text-ink">大小</button><button class="btn-press px-2 py-1 rounded-md text-ink-muted hover:text-ink">做种</button></div>
+          </div>
+          <div class="space-y-2">
+            <div class="bg-white rounded-xl border border-terra-100 px-5 py-4 hover:border-terra-200 transition-all group shadow-sm shadow-terra-50/50">
+              <div class="flex items-center gap-4">
+                <div class="flex-1 min-w-0"><h4 class="text-[13px] font-medium text-ink-light group-hover:text-ink transition-colors truncate">Inception.2010.2160p.UHD.BluRay.Remux.DV.HDR.HEVC.TrueHD.Atmos.7.1-FGT</h4>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                    <span class="px-1.5 py-0.5 text-[10px] rounded font-medium tag-quality">2160p</span>
+                    <span class="px-1.5 py-0.5 text-[10px] rounded font-medium tag-source">Remux</span>
+                    <span class="px-1.5 py-0.5 text-[10px] rounded font-medium tag-hdr">HDR</span>
+                    <span class="px-1.5 py-0.5 text-[10px] rounded font-medium tag-codec">HEVC</span>
+                    <span class="px-1.5 py-0.5 text-[10px] rounded font-medium tag-subtitle">TrueHD Atmos</span>
+                    <span class="text-terra-200 text-[10px] mx-0.5">·</span>
+                    <span class="text-ink-muted text-[11px] font-mono">78.4 GB</span>
+                    <span class="text-terra-200 text-[10px] mx-0.5">·</span>
+                    <span class="text-emerald-600 text-[11px] flex items-center gap-0.5"><svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"/></svg>156</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-3 shrink-0"><span class="text-xl font-semibold text-terra-700 font-mono">87.3</span>
+                  <button onclick="showToast('已提交下载')" class="btn-press px-3.5 py-2 bg-terra-600 hover:bg-terra-700 text-white text-xs font-medium rounded-lg transition-colors shadow-sm">下载</button>
+                </div>
+              </div>
+            </div>
+            <div class="bg-white rounded-xl border border-terra-100 px-5 py-4 hover:border-terra-200 transition-all group shadow-sm shadow-terra-50/50">
+              <div class="flex items-center gap-4">
+                <div class="flex-1 min-w-0"><h4 class="text-[13px] font-medium text-ink-light group-hover:text-ink transition-colors truncate">Inception.2010.1080p.BluRay.x264-SPARKS</h4>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-2"><span class="px-1.5 py-0.5 text-[10px] rounded font-medium tag-quality">1080p</span><span class="px-1.5 py-0.5 text-[10px] rounded font-medium tag-source">BluRay</span><span class="px-1.5 py-0.5 text-[10px] rounded font-medium tag-codec">x264</span><span class="text-terra-200 text-[10px] mx-0.5">·</span><span class="text-ink-muted text-[11px] font-mono">12.8 GB</span><span class="text-terra-200 text-[10px] mx-0.5">·</span><span class="text-emerald-600 text-[11px] flex items-center gap-0.5"><svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"/></svg>89</span></div>
+                </div>
+                <div class="flex items-center gap-3 shrink-0"><span class="text-xl font-semibold text-terra-700 font-mono">82.1</span><button onclick="showToast('已提交下载')" class="btn-press px-3.5 py-2 bg-terra-600 hover:bg-terra-700 text-white text-xs font-medium rounded-lg transition-colors shadow-sm">下载</button></div>
+              </div>
+            </div>
+            <div class="bg-white rounded-xl border border-terra-100 px-5 py-4 hover:border-terra-200 transition-all group shadow-sm shadow-terra-50/50">
+              <div class="flex items-center gap-4">
+                <div class="flex-1 min-w-0"><h4 class="text-[13px] font-medium text-ink-light group-hover:text-ink transition-colors truncate">盗梦空间.Inception.2010.BluRay.1080p.x264.DTS-HD.MA.5.1-FGT</h4>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-2"><span class="px-1.5 py-0.5 text-[10px] rounded font-medium tag-quality">1080p</span><span class="px-1.5 py-0.5 text-[10px] rounded font-medium tag-source">BluRay</span><span class="px-1.5 py-0.5 text-[10px] rounded font-medium tag-subtitle">中字</span><span class="text-terra-200 text-[10px] mx-0.5">·</span><span class="text-ink-muted text-[11px] font-mono">18.2 GB</span><span class="text-terra-200 text-[10px] mx-0.5">·</span><span class="text-emerald-600 text-[11px] flex items-center gap-0.5"><svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"/></svg>45</span></div>
+                </div>
+                <div class="flex items-center gap-3 shrink-0"><span class="text-xl font-semibold text-emerald-600 font-mono">79.5</span><button onclick="showToast('已提交下载')" class="btn-press px-3.5 py-2 bg-terra-600 hover:bg-terra-700 text-white text-xs font-medium rounded-lg transition-colors shadow-sm">下载</button></div>
+              </div>
+            </div>
+          </div>
+          <button onclick="showToast('展开可能相关')" class="flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink transition-colors btn-press"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>可能相关 <span class="text-[11px] text-terra-300 font-mono">5</span></button>
+        </div>
+        <div id="state-empty" class="bg-white rounded-2xl border border-terra-200/50 p-8 shadow-sm"><p class="text-ink-muted text-sm text-center">输入电影名称和年份开始搜索</p></div>
+      </div>
+    </div>
+    <!-- 下载页 -->
+    <div id="page-downloads" class="page">
+      <div class="max-w-4xl mx-auto px-8 py-8">
+        <h2 class="text-xl font-display font-semibold text-ink mb-5">下载任务</h2>
+        <div class="space-y-3">
+          <div class="bg-white rounded-xl border border-terra-100 p-5 shadow-sm"><div class="flex items-start justify-between mb-3"><h3 class="text-sm font-medium text-ink break-all pr-4">Inception.2010.2160p.UHD.BluRay.Remux-REQ</h3><span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-50 text-amber-700 shrink-0">下载中</span></div><div class="mb-3"><div class="flex items-center justify-between text-[11px] text-ink-muted mb-1"><span>下载进度</span><span class="font-mono">67.3%</span></div><div class="w-full bg-terra-100 rounded-full h-1.5"><div class="bg-amber-400 h-1.5 rounded-full progress-bar" style="width:67.3%"></div></div></div><div class="flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-ink-muted mb-3"><span>大小：<span class="font-mono">78.4 GB</span></span><span>创建：<span class="font-mono">2024-03-15</span></span></div><div class="flex items-center gap-2"><button onclick="showToast('已刷新')" class="btn-press px-3 py-1.5 bg-terra-600 hover:bg-terra-700 text-white text-xs font-medium rounded-lg transition-colors">刷新状态</button><button onclick="showToast('已删除')" class="btn-press px-3 py-1.5 bg-terra-50 text-terra-600 text-xs rounded-lg hover:bg-terra-100 transition-colors">删除</button></div></div>
+          <div class="bg-white rounded-xl border border-terra-100 p-5 shadow-sm"><div class="flex items-start justify-between mb-3"><h3 class="text-sm font-medium text-ink break-all pr-4">Inception.2010.1080p.BluRay.x264-SPARKS</h3><span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-700 shrink-0">已完成</span></div><div class="flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-ink-muted mb-3"><span>大小：<span class="font-mono">12.8 GB</span></span><span>完成：<span class="font-mono">2024-03-15</span></span></div><div class="flex items-center gap-2"><button onclick="showToast('已删除')" class="btn-press px-3 py-1.5 bg-terra-50 text-terra-600 text-xs rounded-lg hover:bg-terra-100 transition-colors">删除</button></div></div>
+        </div>
+      </div>
+    </div>
+    <!-- 历史页 -->
+    <div id="page-history" class="page">
+      <div class="max-w-4xl mx-auto px-8 py-8">
+        <h2 class="text-xl font-display font-semibold text-ink mb-5">搜索历史</h2>
+        <div class="space-y-3">
+          <div class="bg-white rounded-xl border border-terra-100 p-5 shadow-sm"><div class="flex items-start justify-between mb-3"><div><h3 class="text-sm font-semibold text-ink">Inception 盗梦空间</h3><p class="text-xs text-ink-muted mt-0.5">搜索关键词：盗梦空间 (2010)</p></div><span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-700">已下载</span></div><div class="flex items-center gap-3 text-[11px] text-ink-muted mb-3"><span>主列表 12 / 可能相关 5</span><span class="text-terra-200">|</span><span class="font-mono">2024-03-15</span></div><div class="flex items-center gap-2"><button onclick="showToast('查看详情')" class="btn-press px-3 py-1.5 bg-terra-600 hover:bg-terra-700 text-white text-xs font-medium rounded-lg transition-colors">查看详情</button><button onclick="showToast('已删除')" class="btn-press px-3 py-1.5 bg-terra-50 text-terra-600 text-xs rounded-lg hover:bg-terra-100 transition-colors">删除</button></div></div>
+          <div class="bg-white rounded-xl border border-terra-100 p-5 shadow-sm"><div class="flex items-start justify-between mb-3"><div><h3 class="text-sm font-semibold text-ink">Dune 沙丘</h3><p class="text-xs text-ink-muted mt-0.5">搜索关键词：Dune (2021)</p></div></div><div class="flex items-center gap-3 text-[11px] text-ink-muted mb-3"><span>主列表 8 / 可能相关 12</span><span class="text-terra-200">|</span><span class="font-mono">2024-03-14</span></div><div class="flex items-center gap-2"><button onclick="showToast('查看详情')" class="btn-press px-3 py-1.5 bg-terra-600 hover:bg-terra-700 text-white text-xs font-medium rounded-lg transition-colors">查看详情</button><button onclick="showToast('已删除')" class="btn-press px-3 py-1.5 bg-terra-50 text-terra-600 text-xs rounded-lg hover:bg-terra-100 transition-colors">删除</button></div></div>
+        </div>
+      </div>
+    </div>
+    <!-- 设置页 -->
+    <div id="page-settings" class="page">
+      <div class="max-w-4xl mx-auto px-8 py-8">
+        <h2 class="text-xl font-display font-semibold text-ink mb-5">设置</h2>
+        <div class="bg-white rounded-2xl border border-terra-200/50 p-6 shadow-sm">
+          <form class="space-y-5">
+            <div><label class="block text-[13px] font-medium text-ink mb-1.5">TMDB Access Token</label><input type="password" placeholder="输入新的 Token（留空保持不变）" class="w-full px-4 py-2.5 text-sm border border-terra-200/60 rounded-xl focus:outline-none focus:border-terra-400 transition-colors bg-white"></div>
+            <div><label class="block text-[13px] font-medium text-ink mb-1.5">115 Cookie</label><textarea rows="3" placeholder="输入新的 Cookie（留空保持不变）" class="w-full px-4 py-2.5 text-sm border border-terra-200/60 rounded-xl focus:outline-none focus:border-terra-400 transition-colors bg-white resize-none"></textarea></div>
+            <div><label class="block text-[13px] font-medium text-ink mb-1.5">默认 115 保存目录</label><input type="text" value="/Movies" class="w-full px-4 py-2.5 text-sm border border-terra-200/60 rounded-xl focus:outline-none focus:border-terra-400 transition-colors bg-white font-mono"></div>
+            <div><label class="block text-[13px] font-medium text-ink mb-1.5">BTDigg 请求超时（秒）</label><input type="number" value="15" class="w-full px-4 py-2.5 text-sm border border-terra-200/60 rounded-xl focus:outline-none focus:border-terra-400 transition-colors bg-white font-mono"></div>
+            <div class="flex items-center gap-3 pt-2"><button type="button" onclick="showToast('设置已保存')" class="btn-press px-6 py-2.5 bg-terra-600 hover:bg-terra-700 text-white text-sm font-medium rounded-xl transition-colors shadow-sm">保存设置</button><span class="text-[13px] text-emerald-600 hidden">✓ 设置已保存</span></div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    function switchPage(p, el) { document.querySelectorAll('.page').forEach(x=>x.classList.remove('active')); document.getElementById('page-'+p).classList.add('active'); document.querySelectorAll('nav a').forEach(a=>{a.classList.remove('active','bg-terra-100/60','text-ink','font-medium');a.classList.add('text-ink-muted');}); el.classList.add('active','bg-terra-100/60','text-ink','font-medium'); el.classList.remove('text-ink-muted'); }
+    function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2500);}
+    function doSearch(){const ti=document.getElementById('search-title').value.trim();if(!ti){showToast('请输入电影名称');return;}document.getElementById('state-empty').classList.add('hidden');document.getElementById('state-identifying').classList.remove('hidden');document.getElementById('btn-reset').classList.remove('hidden');setTimeout(()=>{document.getElementById('state-identifying').classList.add('hidden');document.getElementById('state-candidates').classList.remove('hidden');},1500);}
+    function selectCandidate(el){document.querySelectorAll('.candidate-card').forEach(c=>{c.classList.remove('border-terra-600','bg-terra-50');c.classList.add('border-terra-200/50');});el.classList.add('border-terra-600','bg-terra-50');el.classList.remove('border-terra-200/50');document.getElementById('searching-banner').classList.remove('hidden');setTimeout(()=>{document.getElementById('state-candidates').classList.add('hidden');document.getElementById('searching-banner').classList.add('hidden');document.getElementById('state-results').classList.remove('hidden');showToast('搜索完成');},2000);}
+    function doReset(){document.getElementById('state-identifying').classList.add('hidden');document.getElementById('state-candidates').classList.add('hidden');document.getElementById('state-results').classList.add('hidden');document.getElementById('state-empty').classList.remove('hidden');document.getElementById('btn-reset').classList.add('hidden');document.getElementById('search-title').value='';document.getElementById('search-year').value='';}
+  </script>
+</body>
+</html>

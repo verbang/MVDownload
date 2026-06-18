@@ -1,0 +1,15 @@
+# Node
+node_modules/
+dist/
+
+# IDE
+.vscode/
+.idea/
+
+# 环境变量
+.env
+.env.*
+
+# Git
+.git/
+.gitignore

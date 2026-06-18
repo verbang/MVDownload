@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MVDownload — Clean Minimal 完整版</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans SC"', 'system-ui', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'monospace'],
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Noto Sans SC', system-ui, sans-serif; margin: 0; }
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #a1a1aa; }
+
+    /* 导航激活指示器 */
+    .nav-item { position: relative; }
+    .nav-item.active::before {
+      content: '';
+      position: absolute;
+      left: -12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 3px;
+      height: 20px;
+      background: #18181b;
+      border-radius: 0 2px 2px 0;
+    }
+
+    /* 页面切换动画 */
+    .page { display: none; animation: fadeIn 0.2s ease; }
+    .page.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Toast 通知 */
+    .toast {
+      position: fixed; bottom: 24px; right: 24px; z-index: 100;
+      background: #18181b; color: white; padding: 12px 20px;
+      border-radius: 12px; font-size: 13px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+      transform: translateY(100px); opacity: 0;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    /* 加载动画 */
+    .spinner {
+      width: 20px; height: 20px; border: 2px solid #e4e4e7;
+      border-top-color: #18181b; border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* 按钮点击反馈 */
+    .btn-press:active { transform: scale(0.97); }
+
+    /* 进度条动画 */
+    .progress-bar { transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1); }
+  </style>
+</head>
+<body class="bg-zinc-50 text-zinc-800 h-screen flex overflow-hidden">
+
+  <!-- Toast 通知 -->
+  <div id="toast" class="toast"></div>
+
+  <!-- 左侧导航栏 -->
+  <aside class="w-56 bg-white border-r border-zinc-200/80 flex flex-col shrink-0">
+    <div class="px-5 py-6">
+      <h1 class="text-base font-semibold text-zinc-900 tracking-tight">MVDownload</h1>
+      <p class="text-[11px] text-zinc-400 mt-0.5">电影磁力链接下载工具</p>
+    </div>
+
+    <nav class="flex-1 px-3 space-y-0.5">
+      <a id="nav-search" href="#" onclick="switchPage('search', this)" class="nav-item active flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium text-zinc-900 bg-zinc-100/80 transition-all cursor-pointer">
+        <svg class="w-[18px] h-[18px] text-zinc-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        搜索资源
+      </a>
+      <a id="nav-downloads" href="#" onclick="switchPage('downloads', this)" class="nav-item flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] text-zinc-500 hover:text-zinc-800 hover:bg-zinc-50 transition-all cursor-pointer">
+        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+        下载任务
+        <span class="ml-auto text-[10px] bg-zinc-100 text-zinc-500 px-1.5 py-0.5 rounded font-mono" id="nav-download-count">3</span>
+      </a>
+      <a id="nav-history" href="#" onclick="switchPage('history', this)" class="nav-item flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] text-zinc-500 hover:text-zinc-800 hover:bg-zinc-50 transition-all cursor-pointer">
+        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        历史记录
+      </a>
+      <a id="nav-settings" href="#" onclick="switchPage('settings', this)" class="nav-item flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] text-zinc-500 hover:text-zinc-800 hover:bg-zinc-50 transition-all cursor-pointer">
+        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 010 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 010-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28z"/><circle cx="12" cy="12" r="3"/></svg>
+        设置
+      </a>
+    </nav>
+
+    <div class="px-5 py-4 border-t border-zinc-100">
+      <div class="flex items-center gap-1.5 text-[11px] text-zinc-400">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+        已连接 · v0.1.0
+      </div>
+    </div>
+  </aside>
+
+  <!-- 主内容区 -->
+  <main class="flex-1 overflow-auto">
+
+    <!-- ========== 搜索页 ========== -->
+    <div id="page-search" class="page active">
+      <div class="max-w-4xl mx-auto px-8 py-8">
+
+        <!-- 搜索输入 -->
+        <div class="mb-8">
+          <h2 class="text-xl font-semibold text-zinc-900 mb-5">搜索资源</h2>
+          <div class="flex items-center gap-3">
+            <div class="flex-1 flex items-center bg-white border border-zinc-200 rounded-xl overflow-hidden focus-within:border-zinc-400 transition-colors">
+              <div class="pl-4">
+                <svg class="w-4 h-4 text-zinc-300" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+              </div>
+              <input id="search-title" type="text" placeholder="输入电影名称" class="flex-1 px-3 py-3 text-sm text-zinc-800 placeholder-zinc-300 outline-none bg-transparent">
+              <div class="pr-2">
+                <input id="search-year" type="number" placeholder="年份" class="w-16 px-2 py-1.5 text-sm text-zinc-500 placeholder-zinc-300 outline-none bg-zinc-50 rounded-lg text-center font-mono border-0">
+              </div>
+            </div>
+            <button id="btn-search" onclick="doSearch()" class="btn-press px-5 py-3 bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-medium rounded-xl transition-colors">
+              搜索
+            </button>
+            <button id="btn-reset" onclick="doReset()" class="btn-press px-4 py-3 border border-zinc-200 text-zinc-500 text-sm rounded-xl hover:bg-zinc-100 transition-colors" style="display:none">
+              重置
+            </button>
+          </div>
+        </div>
+
+        <!-- 识别中状态 -->
+        <div id="state-identifying" class="hidden mb-6">
+          <div class="bg-white rounded-2xl border border-zinc-200/80 p-8 text-center">
+            <div class="spinner mx-auto mb-3"></div>
+            <p class="text-sm text-zinc-500">正在识别影片...</p>
+          </div>
+        </div>
+
+        <!-- 候选区 -->
+        <div id="state-candidates" class="hidden mb-6">
+          <h3 class="text-sm font-medium text-zinc-900 mb-3">选择影片</h3>
+
+          <!-- 搜索中提示 -->
+          <div id="searching-banner" class="hidden bg-blue-50 border border-blue-200 text-blue-700 px-4 py-3 rounded-xl mb-4 flex items-center gap-3 text-sm">
+            <div class="spinner" style="border-top-color:#3b82f6;width:16px;height:16px"></div>
+            正在搜索资源...
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3" id="candidates-grid">
+            <!-- 候选 1 -->
+            <div onclick="selectCandidate(this, 'inception-2010')" class="bg-white rounded-xl border-2 border-zinc-200 p-4 cursor-pointer transition-all hover:border-zinc-300 hover:shadow-sm candidate-card">
+              <div class="flex gap-3">
+                <div class="w-16 h-24 bg-zinc-100 rounded-lg flex items-center justify-center text-zinc-300 shrink-0">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <h4 class="text-sm font-semibold text-zinc-900 truncate">Inception</h4>
+                  <p class="text-xs text-zinc-400 mt-0.5">盗梦空间</p>
+                  <p class="text-xs text-zinc-400">2010 年</p>
+                  <span class="inline-block mt-1.5 px-2 py-0.5 text-[10px] font-medium rounded-full bg-emerald-50 text-emerald-700">置信度 95%</span>
+                  <p class="text-[11px] text-zinc-400 mt-1.5 line-clamp-2">标题+年份完全匹配</p>
+                </div>
+              </div>
+            </div>
+            <!-- 候选 2 -->
+            <div onclick="selectCandidate(this, 'inception-2010-2')" class="bg-white rounded-xl border-2 border-zinc-200 p-4 cursor-pointer transition-all hover:border-zinc-300 hover:shadow-sm candidate-card">
+              <div class="flex gap-3">
+                <div class="w-16 h-24 bg-zinc-100 rounded-lg flex items-center justify-center text-zinc-300 shrink-0">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <h4 class="text-sm font-semibold text-zinc-900 truncate">Inception</h4>
+                  <p class="text-xs text-zinc-400 mt-0.5">2024 重启版</p>
+                  <p class="text-xs text-zinc-400">2024 年</p>
+                  <span class="inline-block mt-1.5 px-2 py-0.5 text-[10px] font-medium rounded-full bg-amber-50 text-amber-700">置信度 42%</span>
+                  <p class="text-[11px] text-zinc-400 mt-1.5 line-clamp-2">标题匹配但年份差异大</p>
+                </div>
+              </div>
+            </div>
+            <!-- 候选 3 -->
+            <div onclick="selectCandidate(this, 'inception-2010-3')" class="bg-white rounded-xl border-2 border-zinc-200 p-4 cursor-pointer transition-all hover:border-zinc-300 hover:shadow-sm candidate-card">
+              <div class="flex gap-3">
+                <div class="w-16 h-24 bg-zinc-100 rounded-lg flex items-center justify-center text-zinc-300 shrink-0">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <h4 class="text-sm font-semibold text-zinc-900 truncate">Inception of Time</h4>
+                  <p class="text-xs text-zinc-400 mt-0.5">时间的开端</p>
+                  <p class="text-xs text-zinc-400">2018 年</p>
+                  <span class="inline-block mt-1.5 px-2 py-0.5 text-[10px] font-medium rounded-full bg-amber-50 text-amber-700">置信度 38%</span>
+                  <p class="text-[11px] text-zinc-400 mt-1.5 line-clamp-2">部分标题匹配</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 结果区 -->
+        <div id="state-results" class="hidden space-y-6">
+
+          <!-- 影片信息 -->
+          <div class="bg-white rounded-2xl border border-zinc-200/80 p-5">
+            <div class="flex gap-5">
+              <div class="w-24 h-36 bg-zinc-100 rounded-xl flex items-center justify-center text-zinc-300 shrink-0">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-start justify-between">
+                  <div>
+                    <h3 class="text-base font-semibold text-zinc-900">Inception</h3>
+                    <p class="text-sm text-zinc-400 mt-0.5">盗梦空间 · 2010</p>
+                  </div>
+                  <span class="text-[11px] text-zinc-300 font-mono">a3f8c2...</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5 mt-3">
+                  <span class="px-2 py-0.5 bg-zinc-50 text-zinc-400 text-[11px] rounded-md font-mono border border-zinc-100">Inception</span>
+                  <span class="px-2 py-0.5 bg-zinc-50 text-zinc-400 text-[11px] rounded-md font-mono border border-zinc-100">盗梦空间</span>
+                  <span class="px-2 py-0.5 bg-zinc-50 text-zinc-400 text-[11px] rounded-md font-mono border border-zinc-100">2010</span>
+                  <span class="px-2 py-0.5 bg-zinc-50 text-zinc-400 text-[11px] rounded-md font-mono border border-zinc-100">Christopher Nolan</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 主列表标题 -->
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-medium text-zinc-900">
+              主列表
+              <span class="text-zinc-300 font-normal ml-1">12</span>
+            </h3>
+            <div class="flex items-center gap-1 text-[11px]">
+              <button onclick="showToast('已切换排序：按分数')" class="btn-press px-2 py-1 rounded-md bg-zinc-100 text-zinc-600 font-medium transition-colors">分数</button>
+              <button onclick="showToast('已切换排序：按大小')" class="btn-press px-2 py-1 rounded-md text-zinc-400 hover:text-zinc-600 hover:bg-zinc-50 transition-colors">大小</button>
+              <button onclick="showToast('已切换排序：按做种')" class="btn-press px-2 py-1 rounded-md text-zinc-400 hover:text-zinc-600 hover:bg-zinc-50 transition-colors">做种</button>
+            </div>
+          </div>
+
+          <!-- 资源卡片 -->
+          <div class="space-y-2" id="resource-list">
+            <div class="bg-white rounded-xl border border-zinc-100 px-5 py-4 hover:border-zinc-200 transition-all group">
+              <div class="flex items-center gap-4">
+                <div class="flex-1 min-w-0">
+                  <h4 class="text-[13px] font-medium text-zinc-700 group-hover:text-zinc-900 transition-colors truncate">Inception.2010.2160p.UHD.BluRay.Remux.DV.HDR.HEVC.TrueHD.Atmos.7.1-FGT</h4>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                    <span class="px-1.5 py-0.5 text-[10px] rounded font-medium bg-sky-50 text-sky-600">2160p</span>
+                    <span class="px-1.5 py-0.5 text-[10px] rounded font-medium bg-violet-50 text-violet-600">Remux</span>
+                    <span class="px-1.5 py-0.5 text-[10px] rounded font-medium bg-rose-50 text-rose-600">HDR</span>
+                    <span class="px-1.5 py-0.5 text-[10px] rounded font-medium bg-amber-50 text-amber-600">HEVC</span>
+                    <span class="px-1.5 py-0.5 text-[10px] rounded font-medium bg-teal-50 text-teal-600">TrueHD Atmos</span>
+                    <span class="text-zinc-200 text-[10px] mx-0.5">·</span>
+                    <span class="text-zinc-400 text-[11px] font-mono">78.4 GB</span>
+                    <span class="text-zinc-200 text-[10px] mx-0.5">·</span>
+                    <span class="text-emerald-500 text-[11px] flex items-center gap-0.5">
+                      <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"/></svg>
+                      156
+                    </span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-3 shrink-0">
+                  <span class="text-xl font-semibold text-zinc-900 font-mono">87.3</span>
+                  <button onclick="showToast('已提交下载：Inception.2010.2160p...')" class="btn-press px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium rounded-lg transition-colors">下载</button>
+                </div>
+              </div>
+              <!-- 可展开评分明细 -->
+              <div class="mt-3 pt-3 border-t border-zinc-100 hidden" id="breakdown-1">
+                <div class="space-y-2">
+                  <div class="flex items-center gap-3"><span class="text-[11px] text-zinc-500 w-16 shrink-0">匹配度 <span class="text-zinc-300">(30%)</span></span><div class="flex-1 h-1.5 bg-zinc-100 rounded-full overflow-hidden"><div class="h-full bg-zinc-800 rounded-full" style="width:92%"></div></div><span class="text-[11px] font-medium text-zinc-700 w-6 text-right font-mono">92</span></div>
+                  <div class="flex items-center gap-3"><span class="text-[11px] text-zinc-500 w-16 shrink-0">质量 <span class="text-zinc-300">(30%)</span></span><div class="flex-1 h-1.5 bg-zinc-100 rounded-full overflow-hidden"><div class="h-full bg-zinc-800 rounded-full" style="width:95%"></div></div><span class="text-[11px] font-medium text-zinc-700 w-6 text-right font-mono">95</span></div>
+                  <div class="flex items-center gap-3"><span class="text-[11px] text-zinc-500 w-16 shrink-0">字幕/音轨 <span class="text-zinc-300">(20%)</span></span><div class="flex-1 h-1.5 bg-zinc-100 rounded-full overflow-hidden"><div class="h-full bg-zinc-800 rounded-full" style="width:80%"></div></div><span class="text-[11px] font-medium text-zinc-700 w-6 text-right font-mono">80</span></div>
+                  <div class="flex items-center gap-3"><span class="text-[11px] text-zinc-500 w-16 shrink-0">健康度 <span class="text-zinc-300">(10%)</span></span><div class="flex-1 h-1.5 bg-zinc-100 rounded-full overflow-hidden"><div class="h-full bg-zinc-800 rounded-full" style="width:78%"></div></div><span class="text-[11px] font-medium text-zinc-700 w-6 text-right font-mono">78</span></div>
+                  <div class="flex items-center gap-3"><span class="text-[11px] text-zinc-500 w-16 shrink-0">来源 <span class="text-zinc-300">(10%)</span></span><div class="flex-1 h-1.5 bg-zinc-100 rounded-full overflow-hidden"><div class="h-full bg-zinc-800 rounded-full" style="width:60%"></div></div><span class="text-[11px] font-medium text-zinc-700 w-6 text-right font-mono">60</span></div>
+                </div>
+                <div class="mt-2 text-[11px] text-zinc-400 space-y-0.5">
+                  <p>- 匹配度：年份、标题、别名完全命中</p>
+                  <p>- 质量：2160p UHD BluRay Remux，最高画质</p>
+                  <p>- TrueHD Atmos 7.1 沉浸式音效</p>
+                </div>
+              </div>
+              <div class="mt-2">
+                <button onclick="toggleBreakdown('breakdown-1', this)" class="btn-press text-[11px] text-zinc-400 hover:text-zinc-600 transition-colors">评分详情 ▸</button>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-xl border border-zinc-100 px-5 py-4 hover:border-zinc-200 transition-all group">
+              <div class="flex items-center gap-4">
+                <div class="flex-1 min-w-0">
+                  <h4 class="text-[13px] font-medium text-zinc-700 group-hover:text-zinc-900 transition-colors truncate">Inception.2010.1080p.BluRay.x264-SPARKS</h4>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                    <span class="px-1.5 py-0.5 text-[10px] rounded font-medium bg-sky-50 text-sky-600">1080p</span>
+                    <span class="px-1.5 py-0.5 text-[10px] rounded font-medium bg-violet-50 text-violet-600">BluRay</span>
+                    <span class="px-1.5 py-0.5 text-[10px] rounded font-medium bg-amber-50 text-amber-600">x264</span>
+                    <span class="text-zinc-200 text-[10px] mx-0.5">·</span>
+                    <span class="text-zinc-400 text-[11px] font-mono">12.8 GB</span>
+                    <span class="text-zinc-200 text-[10px] mx-0.5">·</span>
+                    <span class="text-emerald-500 text-[11px] flex items-center gap-0.5">
+                      <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"/></svg>
+                      89
+                    </span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-3 shrink-0">
+                  <span class="text-xl font-semibold text-zinc-900 font-mono">82.1</span>
+                  <button onclick="showToast('已提交下载：Inception.2010.1080p...')" class="btn-press px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium rounded-lg transition-colors">下载</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-xl border border-zinc-100 px-5 py-4 hover:border-zinc-200 transition-all group">
+              <div class="flex items-center gap-4">
+                <div class="flex-1 min-w-0">
+                  <h4 class="text-[13px] font-medium text-zinc-700 group-hover:text-zinc-900 transition-colors truncate">盗梦空间.Inception.2010.BluRay.1080p.x264.DTS-HD.MA.5.1-FGT</h4>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                    <span class="px-1.5 py-0.5 text-[10px] rounded font-medium bg-sky-50 text-sky-600">1080p</span>
+                    <span class="px-1.5 py-0.5 text-[10px] rounded font-medium bg-violet-50 text-violet-600">BluRay</span>
+                    <span class="px-1.5 py-0.5 text-[10px] rounded font-medium bg-amber-50 text-amber-600">x264</span>
+                    <span class="px-1.5 py-0.5 text-[10px] rounded font-medium bg-teal-50 text-teal-600">中字</span>
+                    <span class="text-zinc-200 text-[10px] mx-0.5">·</span>
+                    <span class="text-zinc-400 text-[11px] font-mono">18.2 GB</span>
+                    <span class="text-zinc-200 text-[10px] mx-0.5">·</span>
+                    <span class="text-emerald-500 text-[11px] flex items-center gap-0.5">
+                      <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"/></svg>
+                      45
+                    </span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-3 shrink-0">
+                  <span class="text-xl font-semibold text-emerald-600 font-mono">79.5</span>
+                  <button onclick="showToast('已提交下载：盗梦空间.Inception.2010...')" class="btn-press px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium rounded-lg transition-colors">下载</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 可能相关 -->
+          <div>
+            <button onclick="togglePossible(this)" class="flex items-center gap-1.5 text-sm text-zinc-400 hover:text-zinc-600 transition-colors btn-press">
+              <svg class="w-3 h-3 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+              可能相关
+              <span class="text-[11px] text-zinc-300 font-mono">5</span>
+            </button>
+            <div id="possible-list" class="hidden mt-3 space-y-2">
+              <div class="bg-white rounded-xl border border-zinc-100 px-5 py-4 opacity-70 group hover:opacity-100 transition-all">
+                <div class="flex items-center gap-4">
+                  <div class="flex-1 min-w-0">
+                    <h4 class="text-[13px] font-medium text-zinc-500 group-hover:text-zinc-700 transition-colors truncate">Inception.Game.2011.PC.Game-Razor1911</h4>
+                    <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                      <span class="px-1.5 py-0.5 text-[10px] rounded font-medium bg-zinc-50 text-zinc-500">700 MB</span>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-3 shrink-0">
+                    <span class="text-xl font-semibold text-amber-600 font-mono">58.2</span>
+                    <button onclick="showToast('已提交下载：Inception.Game.2011...')" class="btn-press px-3.5 py-2 border border-zinc-200 text-zinc-500 text-xs font-medium rounded-lg hover:bg-zinc-50 transition-colors">下载</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 空状态 -->
+        <div id="state-empty" class="bg-white rounded-2xl border border-zinc-200/80 p-8">
+          <p class="text-zinc-400 text-sm text-center">输入电影名称和年份开始搜索</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== 下载任务页 ========== -->
+    <div id="page-downloads" class="page">
+      <div class="max-w-4xl mx-auto px-8 py-8">
+        <h2 class="text-xl font-semibold text-zinc-900 mb-5">下载任务</h2>
+
+        <div class="space-y-3" id="download-list">
+          <!-- 下载任务 1：下载中 -->
+          <div class="bg-white rounded-xl border border-zinc-100 p-5 hover:border-zinc-200 transition-all" id="dl-1">
+            <div class="flex items-start justify-between mb-3">
+              <h3 class="text-sm font-medium text-zinc-900 break-all pr-4">Inception.2010.2160p.UHD.BluRay.Remux.DV.HDR.HEVC-REQ</h3>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-50 text-amber-700 shrink-0">下载中</span>
+            </div>
+            <div class="mb-3">
+              <div class="flex items-center justify-between text-[11px] text-zinc-500 mb-1">
+                <span>下载进度</span><span class="font-mono">67.3%</span>
+              </div>
+              <div class="w-full bg-zinc-100 rounded-full h-1.5"><div class="bg-amber-400 h-1.5 rounded-full progress-bar" style="width:67.3%"></div></div>
+            </div>
+            <div class="flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-zinc-500 mb-3">
+              <span>大小：<span class="font-mono">78.4 GB</span></span>
+              <span>创建：<span class="font-mono">2024-03-15 14:22</span></span>
+              <span>更新：<span class="font-mono">2024-03-15 14:25</span></span>
+            </div>
+            <p class="text-[11px] text-zinc-400 mb-3">保存目录：/Movies/Inception</p>
+            <div class="flex items-center gap-2">
+              <button onclick="showToast('已刷新任务状态')" class="btn-press px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium rounded-lg transition-colors">刷新状态</button>
+              <button onclick="showToast('已提交删除，等待确认...')" class="btn-press px-3 py-1.5 bg-zinc-100 text-zinc-600 text-xs rounded-lg hover:bg-zinc-200 transition-colors">删除</button>
+            </div>
+          </div>
+
+          <!-- 下载任务 2：已提交 -->
+          <div class="bg-white rounded-xl border border-zinc-100 p-5 hover:border-zinc-200 transition-all" id="dl-2">
+            <div class="flex items-start justify-between mb-3">
+              <h3 class="text-sm font-medium text-zinc-900 break-all pr-4">Inception.2010.1080p.BluRay.x264-SPARKS</h3>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-sky-50 text-sky-700 shrink-0">已提交</span>
+            </div>
+            <div class="flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-zinc-500 mb-3">
+              <span>大小：<span class="font-mono">12.8 GB</span></span>
+              <span>创建：<span class="font-mono">2024-03-15 14:23</span></span>
+              <span>更新：<span class="font-mono">2024-03-15 14:23</span></span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="showToast('已刷新任务状态')" class="btn-press px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium rounded-lg transition-colors">刷新状态</button>
+              <button onclick="confirmDelete('dl-2')" class="btn-press px-3 py-1.5 bg-zinc-100 text-zinc-600 text-xs rounded-lg hover:bg-zinc-200 transition-colors">删除</button>
+            </div>
+          </div>
+
+          <!-- 下载任务 3：已完成 -->
+          <div class="bg-white rounded-xl border border-zinc-100 p-5 hover:border-zinc-200 transition-all" id="dl-3">
+            <div class="flex items-start justify-between mb-3">
+              <h3 class="text-sm font-medium text-zinc-900 break-all pr-4">盗梦空间.Inception.2010.BluRay.1080p.x264.DTS-HD</h3>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-700 shrink-0">已完成</span>
+            </div>
+            <div class="flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-zinc-500 mb-3">
+              <span>大小：<span class="font-mono">18.2 GB</span></span>
+              <span>创建：<span class="font-mono">2024-03-14 20:10</span></span>
+              <span>完成：<span class="font-mono">2024-03-14 20:45</span></span>
+            </div>
+            <p class="text-[11px] text-zinc-400 mb-3">保存目录：/Movies/Inception</p>
+            <div class="flex items-center gap-2">
+              <button onclick="confirmDelete('dl-3')" class="btn-press px-3 py-1.5 bg-zinc-100 text-zinc-600 text-xs rounded-lg hover:bg-zinc-200 transition-colors">删除</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== 历史记录页 ========== -->
+    <div id="page-history" class="page">
+      <div class="max-w-4xl mx-auto px-8 py-8">
+        <h2 class="text-xl font-semibold text-zinc-900 mb-5">搜索历史</h2>
+
+        <div class="space-y-3" id="history-list">
+          <!-- 历史项 1 -->
+          <div class="bg-white rounded-xl border border-zinc-100 p-5 hover:border-zinc-200 transition-all" id="hist-1">
+            <div class="flex items-start justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-semibold text-zinc-900">Inception 盗梦空间</h3>
+                <p class="text-xs text-zinc-400 mt-0.5">搜索关键词：盗梦空间 (2010)</p>
+              </div>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-700">已下载</span>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] text-zinc-500 mb-3">
+              <span>主列表 12 个 / 可能相关 5 个</span>
+              <span class="text-zinc-200">|</span>
+              <span class="font-mono">2024-03-15 14:22</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="toggleHistoryDetail('hist-detail-1')" class="btn-press px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium rounded-lg transition-colors">查看详情</button>
+              <button onclick="showToast('已删除历史记录')" class="btn-press px-3 py-1.5 bg-zinc-100 text-zinc-600 text-xs rounded-lg hover:bg-zinc-200 transition-colors">删除</button>
+            </div>
+            <!-- 展开的详情 -->
+            <div id="hist-detail-1" class="hidden mt-4 pt-4 border-t border-zinc-100">
+              <div class="flex gap-4 mb-4">
+                <div class="w-16 h-24 bg-zinc-100 rounded-lg flex items-center justify-center text-zinc-300 shrink-0">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                </div>
+                <div>
+                  <h4 class="font-medium text-sm text-zinc-900">Inception</h4>
+                  <p class="text-xs text-zinc-500">盗梦空间 · 2010</p>
+                  <p class="text-xs text-zinc-400 mt-1">关键词：Inception 2010, 盗梦空间, Inception BluRay</p>
+                </div>
+              </div>
+              <h5 class="text-xs font-medium text-zinc-700 mb-2">主要资源 (3)</h5>
+              <div class="space-y-1.5">
+                <div class="bg-zinc-50 rounded-lg p-3 text-xs">
+                  <p class="font-medium text-zinc-700 truncate">Inception.2010.2160p.UHD.BluRay.Remux.DV.HDR.HEVC-REQ</p>
+                  <div class="flex gap-3 mt-1 text-zinc-400"><span class="font-mono">78.4 GB</span><span>做种：156</span><span>2160p</span><span>Remux</span></div>
+                </div>
+                <div class="bg-zinc-50 rounded-lg p-3 text-xs">
+                  <p class="font-medium text-zinc-700 truncate">Inception.2010.1080p.BluRay.x264-SPARKS</p>
+                  <div class="flex gap-3 mt-1 text-zinc-400"><span class="font-mono">12.8 GB</span><span>做种：89</span><span>1080p</span><span>BluRay</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 历史项 2 -->
+          <div class="bg-white rounded-xl border border-zinc-100 p-5 hover:border-zinc-200 transition-all" id="hist-2">
+            <div class="flex items-start justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-semibold text-zinc-900">Dune 沙丘</h3>
+                <p class="text-xs text-zinc-400 mt-0.5">搜索关键词：Dune (2021)</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] text-zinc-500 mb-3">
+              <span>主列表 8 个 / 可能相关 12 个</span>
+              <span class="text-zinc-200">|</span>
+              <span class="font-mono">2024-03-14 10:05</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="toggleHistoryDetail('hist-detail-2')" class="btn-press px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium rounded-lg transition-colors">查看详情</button>
+              <button onclick="showToast('已删除历史记录')" class="btn-press px-3 py-1.5 bg-zinc-100 text-zinc-600 text-xs rounded-lg hover:bg-zinc-200 transition-colors">删除</button>
+            </div>
+            <div id="hist-detail-2" class="hidden mt-4 pt-4 border-t border-zinc-100">
+              <div class="flex gap-4 mb-4">
+                <div class="w-16 h-24 bg-zinc-100 rounded-lg flex items-center justify-center text-zinc-300 shrink-0">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                </div>
+                <div>
+                  <h4 class="font-medium text-sm text-zinc-900">Dune</h4>
+                  <p class="text-xs text-zinc-500">沙丘 · 2021</p>
+                  <p class="text-xs text-zinc-400 mt-1">关键词：Dune 2021, 沙丘, Dune BluRay</p>
+                </div>
+              </div>
+              <p class="text-xs text-zinc-400">无资源记录（搜索失败）</p>
+            </div>
+          </div>
+
+          <!-- 历史项 3 -->
+          <div class="bg-white rounded-xl border border-zinc-100 p-5 hover:border-zinc-200 transition-all" id="hist-3">
+            <div class="flex items-start justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-semibold text-zinc-900">千与千寻</h3>
+                <p class="text-xs text-zinc-400 mt-0.5">搜索关键词：千与千寻 (2001)</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] text-zinc-500 mb-3">
+              <span>主列表 6 个 / 可能相关 3 个</span>
+              <span class="text-zinc-200">|</span>
+              <span class="font-mono">2024-03-12 22:18</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="toggleHistoryDetail('hist-detail-3')" class="btn-press px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium rounded-lg transition-colors">查看详情</button>
+              <button onclick="showToast('已删除历史记录')" class="btn-press px-3 py-1.5 bg-zinc-100 text-zinc-600 text-xs rounded-lg hover:bg-zinc-200 transition-colors">删除</button>
+            </div>
+            <div id="hist-detail-3" class="hidden mt-4 pt-4 border-t border-zinc-100">
+              <div class="flex gap-4 mb-4">
+                <div class="w-16 h-24 bg-zinc-100 rounded-lg flex items-center justify-center text-zinc-300 shrink-0">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                </div>
+                <div>
+                  <h4 class="font-medium text-sm text-zinc-900">千と千尋の神隠し</h4>
+                  <p class="text-xs text-zinc-500">千与千寻 · 2001</p>
+                </div>
+              </div>
+              <h5 class="text-xs font-medium text-zinc-700 mb-2">主要资源 (2)</h5>
+              <div class="space-y-1.5">
+                <div class="bg-zinc-50 rounded-lg p-3 text-xs">
+                  <p class="font-medium text-zinc-700 truncate">千与千寻.2001.1080p.BluRay.x264-FLAME</p>
+                  <div class="flex gap-3 mt-1 text-zinc-400"><span class="font-mono">8.5 GB</span><span>1080p</span><span>中字</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== 设置页 ========== -->
+    <div id="page-settings" class="page">
+      <div class="max-w-4xl mx-auto px-8 py-8">
+        <h2 class="text-xl font-semibold text-zinc-900 mb-5">设置</h2>
+
+        <div class="bg-white rounded-2xl border border-zinc-200/80 p-6">
+          <form onsubmit="saveSettings(event)" class="space-y-6">
+
+            <!-- TMDB Token -->
+            <div>
+              <label class="block text-[13px] font-medium text-zinc-700 mb-1.5">TMDB Access Token</label>
+              <input type="password" placeholder="输入新的 Token（留空保持不变）" class="w-full px-4 py-2.5 text-sm border border-zinc-200 rounded-xl focus:outline-none focus:border-zinc-400 transition-colors bg-white">
+              <p class="text-[11px] text-zinc-400 mt-1">当前值：eyJhbG***...***abc1</p>
+            </div>
+
+            <!-- 115 Cookie -->
+            <div>
+              <label class="block text-[13px] font-medium text-zinc-700 mb-1.5">115 Cookie</label>
+              <textarea rows="3" placeholder="输入新的 Cookie（留空保持不变）" class="w-full px-4 py-2.5 text-sm border border-zinc-200 rounded-xl focus:outline-none focus:border-zinc-400 transition-colors bg-white resize-none"></textarea>
+              <p class="text-[11px] text-zinc-400 mt-1">当前值：已设置</p>
+            </div>
+
+            <!-- 默认保存目录 -->
+            <div>
+              <label class="block text-[13px] font-medium text-zinc-700 mb-1.5">默认 115 保存目录</label>
+              <input type="text" value="/Movies" class="w-full px-4 py-2.5 text-sm border border-zinc-200 rounded-xl focus:outline-none focus:border-zinc-400 transition-colors bg-white font-mono">
+            </div>
+
+            <!-- BTDigg 超时 -->
+            <div>
+              <label class="block text-[13px] font-medium text-zinc-700 mb-1.5">BTDigg 请求超时（秒）</label>
+              <input type="number" value="15" class="w-full px-4 py-2.5 text-sm border border-zinc-200 rounded-xl focus:outline-none focus:border-zinc-400 transition-colors bg-white font-mono">
+            </div>
+
+            <!-- 搜索缓存时间 -->
+            <div>
+              <label class="block text-[13px] font-medium text-zinc-700 mb-1.5">搜索缓存时间（秒）</label>
+              <input type="number" value="600" class="w-full px-4 py-2.5 text-sm border border-zinc-200 rounded-xl focus:outline-none focus:border-zinc-400 transition-colors bg-white font-mono">
+            </div>
+
+            <!-- 任务刷新间隔 -->
+            <div>
+              <label class="block text-[13px] font-medium text-zinc-700 mb-1.5">下载任务刷新间隔（秒）</label>
+              <input type="number" value="20" class="w-full px-4 py-2.5 text-sm border border-zinc-200 rounded-xl focus:outline-none focus:border-zinc-400 transition-colors bg-white font-mono">
+            </div>
+
+            <!-- 提交按钮 -->
+            <div class="flex items-center gap-3 pt-2">
+              <button type="submit" id="btn-save" class="btn-press px-6 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-medium rounded-xl transition-colors">
+                保存设置
+              </button>
+              <span id="save-msg" class="text-[13px] text-emerald-600 hidden">✓ 设置已保存</span>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // ========== 页面切换 ==========
+    function switchPage(page, navEl) {
+      // 隐藏所有页面
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      // 显示目标页面
+      document.getElementById('page-' + page).classList.add('active');
+      // 更新导航状态
+      document.querySelectorAll('nav a').forEach(a => {
+        a.classList.remove('active', 'bg-zinc-100/80', 'text-zinc-900', 'font-medium');
+        a.classList.add('text-zinc-500');
+      });
+      navEl.classList.add('active', 'bg-zinc-100/80', 'text-zinc-900', 'font-medium');
+      navEl.classList.remove('text-zinc-500');
+    }
+
+    // ========== Toast 通知 ==========
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    // ========== 搜索流程 ==========
+    function doSearch() {
+      const title = document.getElementById('search-title').value.trim();
+      if (!title) { showToast('请输入电影名称'); return; }
+      // 显示识别中
+      document.getElementById('state-empty').classList.add('hidden');
+      document.getElementById('state-results').classList.add('hidden');
+      document.getElementById('state-identifying').classList.remove('hidden');
+      document.getElementById('state-candidates').classList.add('hidden');
+      document.getElementById('btn-reset').style.display = '';
+      document.getElementById('btn-search').innerHTML = '<div class="spinner" style="border-top-color:white;width:14px;height:14px;border-width:1.5px"></div>';
+
+      // 模拟识别完成
+      setTimeout(() => {
+        document.getElementById('state-identifying').classList.add('hidden');
+        document.getElementById('state-candidates').classList.remove('hidden');
+        document.getElementById('btn-search').textContent = '搜索';
+      }, 1500);
+    }
+
+    function selectCandidate(el, id) {
+      // 取消其他选中
+      document.querySelectorAll('.candidate-card').forEach(c => {
+        c.classList.remove('border-zinc-900', 'bg-zinc-50');
+        c.classList.add('border-zinc-200');
+      });
+      // 选中当前
+      el.classList.add('border-zinc-900', 'bg-zinc-50');
+      el.classList.remove('border-zinc-200');
+
+      // 显示搜索中
+      document.getElementById('searching-banner').classList.remove('hidden');
+
+      // 模拟搜索完成
+      setTimeout(() => {
+        document.getElementById('state-candidates').classList.add('hidden');
+        document.getElementById('searching-banner').classList.add('hidden');
+        document.getElementById('state-results').classList.remove('hidden');
+        showToast('搜索完成，找到 12 个主要资源');
+      }, 2000);
+    }
+
+    function doReset() {
+      document.getElementById('state-identifying').classList.add('hidden');
+      document.getElementById('state-candidates').classList.add('hidden');
+      document.getElementById('state-results').classList.add('hidden');
+      document.getElementById('state-empty').classList.remove('hidden');
+      document.getElementById('btn-reset').style.display = 'none';
+      document.getElementById('search-title').value = '';
+      document.getElementById('search-year').value = '';
+      // 重置候选选中状态
+      document.querySelectorAll('.candidate-card').forEach(c => {
+        c.classList.remove('border-zinc-900', 'bg-zinc-50');
+        c.classList.add('border-zinc-200');
+      });
+    }
+
+    // ========== 评分明细展开 ==========
+    function toggleBreakdown(id, btn) {
+      const el = document.getElementById(id);
+      const isHidden = el.classList.contains('hidden');
+      el.classList.toggle('hidden');
+      btn.textContent = isHidden ? '收起详情 ▾' : '评分详情 ▸';
+    }
+
+    // ========== 可能相关展开 ==========
+    function togglePossible(btn) {
+      const el = document.getElementById('possible-list');
+      el.classList.toggle('hidden');
+      const svg = btn.querySelector('svg');
+      svg.style.transform = el.classList.contains('hidden') ? '' : 'rotate(90deg)';
+    }
+
+    // ========== 历史详情展开 ==========
+    function toggleHistoryDetail(id) {
+      const el = document.getElementById(id);
+      el.classList.toggle('hidden');
+    }
+
+    // ========== 删除确认 ==========
+    function confirmDelete(id) {
+      const el = document.getElementById(id);
+      const btns = el.querySelector('.flex.items-center.gap-2');
+      btns.innerHTML = `
+        <span class="text-xs text-red-500">确认删除？</span>
+        <button onclick="doDelete('${id}')" class="btn-press px-3 py-1.5 bg-red-500 hover:bg-red-600 text-white text-xs font-medium rounded-lg transition-colors">确认</button>
+        <button onclick="cancelDelete('${id}')" class="btn-press px-3 py-1.5 bg-zinc-100 text-zinc-600 text-xs rounded-lg hover:bg-zinc-200 transition-colors">取消</button>
+      `;
+    }
+
+    function cancelDelete(id) {
+      const el = document.getElementById(id);
+      const btns = el.querySelector('.flex.items-center.gap-2');
+      btns.innerHTML = `
+        <button onclick="showToast('已刷新任务状态')" class="btn-press px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium rounded-lg transition-colors">刷新状态</button>
+        <button onclick="confirmDelete('${id}')" class="btn-press px-3 py-1.5 bg-zinc-100 text-zinc-600 text-xs rounded-lg hover:bg-zinc-200 transition-colors">删除</button>
+      `;
+    }
+
+    function doDelete(id) {
+      const el = document.getElementById(id);
+      el.style.opacity = '0';
+      el.style.transform = 'translateX(20px)';
+      el.style.transition = 'all 0.3s ease';
+      setTimeout(() => el.remove(), 300);
+      showToast('任务已删除');
+      // 更新计数
+      const count = document.getElementById('download-list').children.length - 1;
+      document.getElementById('nav-download-count').textContent = count;
+    }
+
+    // ========== 保存设置 ==========
+    function saveSettings(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-save');
+      const msg = document.getElementById('save-msg');
+      btn.textContent = '保存中...';
+      btn.disabled = true;
+      setTimeout(() => {
+        btn.textContent = '保存设置';
+        btn.disabled = false;
+        msg.classList.remove('hidden');
+        showToast('设置已保存');
+        setTimeout(() => msg.classList.add('hidden'), 3000);
+      }, 800);
+    }
+  </script>
+</body>
+</html>
