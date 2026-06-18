@@ -68,7 +68,8 @@ npm run dev
 docker compose up -d
 ```
 
-前端访问 http://localhost，后端 API 在 http://localhost:8000。
+前端访问 http://localhost
+后端 API 访问 http://localhost:8000
 
 SQLite 数据通过 `data/` 目录挂载持久化，重启后数据保留。
 
